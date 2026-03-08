@@ -1,0 +1,46 @@
+# Master Project Reference: Predictive Modeling of HPC Performance and Sustainability
+
+## 1. Project Overview
+* **Academic Scope:** Master's level research project in Cloud Computing.
+* **Core Objective:** Develop a cloud-based solution applying machine learning to predict the High-Performance Linpack (HPL/Rmax) score and energy consumption (kW) of supercomputers based on architectural features.
+* **Datasets:** Combined historical data from TOP500 and Green500 lists.
+
+## 2. Core Learning Outcomes & Rubric Requirements
+* **LO2 (Machine Learning):** Clean and transform datasets. Build, evaluate, and extract knowledge using ML models. Perform statistical analysis and comprehensive manual error analysis.
+* **LO4 (Cloud Utilization):** Utilize cloud technologies for data collection, storage, and mining.
+* **System Design:** Balance performance, scalability, latency, and throughput.
+* **Evaluation:** Generate learning curves on varying dataset sizes. Test and report performance (quality, latency, throughput) of models. Compare against baseline models.
+* **Deliverables:** Code, datasets, reproducible report, and a cloud prototype providing real-time or batch prediction services to end-users.
+
+## 3. Dataset Characteristics & Integration Strategy
+The raw data consists of merged, multi-year CSVs from TOP500 and Green500. It is highly dimensional and contains chronological schema changes.
+
+* **Primary Keys for Merging:** `['year', 'month', 'system_id']` or `['year', 'month', 'rank']`.
+* **Column Consolidation (Coalesce needed):**
+    * Power: `power`, `total_power`, `power_kw`
+    * Performance: `rmax`, `rmax_tflops`
+    * Efficiency: `power_effeciency_gflopswatts`, `power_efficiency_gflopswatts`, `energy_efficiency_gflopswatts`
+    * Hardware: `accelerator`, `acceleratorcoprocessor`, `accelerator_cores`
+
+## 4. Proposed Machine Learning Models
+* **Target Variables (y):** `rmax_tflops` (Performance/Speed) and `power_kw` (Sustainability/Energy).
+* **Predictor Variables (X):** `total_cores`, `rpeak_tflops`, `processor_speed_mhz`, `processor_generation`, `interconnect_family`, `memory`, etc.
+* **Algorithms:**
+    * *Baseline:* Multiple Linear Regression.
+    * *Advanced:* Random Forest / XGBoost (for handling categorical hardware data).
+    * *Complex:* Feedforward Neural Network (FNN) to compare against simpler models.
+
+## 5. Development Strategy: Phase 1 (Local Local Environment)
+Before deploying to the cloud, the heavy lifting of data cleaning and baseline modeling will be done locally to save resources and speed up debugging.
+
+* **IDE:** VS Code.
+* **Format:** Jupyter Notebooks (`.ipynb`) for interactive, step-by-step data transformation.
+* **Environment:** Python virtual environment (`venv`) using `pandas`, `numpy`, `scikit-learn`, `matplotlib`, and `seaborn`.
+* **Version Control:** Git repository initialized from day one.
+
+## 6. Development Strategy: Phase 2 (Cloud Migration)
+Once the local notebook can successfully load, clean, and run a baseline model, the workflow will shift to the cloud.
+
+* **Storage:** Raw and cleaned datasets hosted in object storage (e.g., S3 or Azure Blob).
+* **Compute/Training:** Managed ML services (e.g., SageMaker or Azure ML) to train models and generate scalability/learning curves.
+* **Prototype & API:** Deploy the best-performing model behind an API Gateway, connected to a lightweight frontend to allow users to input hardware specs and receive predictions, demonstrating latency and throughput metrics.
