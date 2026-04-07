@@ -11,7 +11,7 @@
         <div class="col-md-8">
             <div class="card shadow">
                 <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
-                    <h4 class="mb-0">HPC Prediction Engine</h4>
+                    <h4 class="mb-0">HPC Prediction Engine v1</h4>
                     <button type="button" class="btn btn-outline-light btn-sm" data-bs-toggle="modal" data-bs-target="#userManualModal">
                         ℹ️ Info / Manual
                     </button>
@@ -36,35 +36,40 @@
                                 <label class="form-label">Select Model</label>
                                 <select name="model_type" class="form-select">
                                     {% for model in active_models %}
-                                        <option value="{{ model }}">{{ model }}</option>
+                                        <option value="{{ model }}" {% if request.form.get('model_type') == model %}selected{% endif %}>
+                                            {{ model }}
+                                        </option>
                                     {% endfor %}
                                 </select>
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label">Total Cores</label>
-                                <input type="number" name="total_cores" class="form-control" value="450000" required>
+                                <input type="number" name="total_cores" class="form-control" 
+                                       value="{{ request.form.get('total_cores', '450000') }}" required>
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label">Rmax (TFlops)</label>
-                                <input type="number" step="any" name="rmax_tflops" class="form-control" value="1250.5">
+                                <input type="number" step="any" name="rmax_tflops" class="form-control" 
+                                       value="{{ request.form.get('rmax_tflops', '1250.5') }}">
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label">Rpeak (TFlops)</label>
-                                <input type="number" step="any" name="rpeak_tflops" class="form-control" value="1800.0">
+                                <input type="number" step="any" name="rpeak_tflops" class="form-control" 
+                                       value="{{ request.form.get('rpeak_tflops', '1800.0') }}">
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label">Region</label>
                                 <select name="region" class="form-select">
-                                    <option value="Western Europe">Western Europe</option>
-                                    <option value="North America">North America</option>
-                                    <option value="Eastern Asia">Eastern Asia</option>
+                                    <option value="Western Europe" {% if request.form.get('region', 'Western Europe') == 'Western Europe' %}selected{% endif %}>Western Europe</option>
+                                    <option value="North America" {% if request.form.get('region') == 'North America' %}selected{% endif %}>North America</option>
+                                    <option value="Eastern Asia" {% if request.form.get('region') == 'Eastern Asia' %}selected{% endif %}>Eastern Asia</option>
                                 </select>
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label">Architecture</label>
                                 <select name="architecture" class="form-select">
-                                    <option value="Cluster">Cluster</option>
-                                    <option value="MPP">MPP</option>
+                                    <option value="Cluster" {% if request.form.get('architecture', 'Cluster') == 'Cluster' %}selected{% endif %}>Cluster</option>
+                                    <option value="MPP" {% if request.form.get('architecture') == 'MPP' %}selected{% endif %}>MPP</option>
                                 </select>
                             </div>
                         </div>
