@@ -10,9 +10,13 @@
     <div class="row justify-content-center">
         <div class="col-md-8">
             <div class="card shadow">
-                <div class="card-header bg-dark text-white">
+                <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
                     <h4 class="mb-0">HPC Prediction Engine</h4>
+                    <button type="button" class="btn btn-outline-light btn-sm" data-bs-toggle="modal" data-bs-target="#userManualModal">
+                        ℹ️ Info / Manual
+                    </button>
                 </div>
+                
                 <div class="card-body">
                     
                     {% if prediction %}
@@ -73,5 +77,54 @@
         </div>
     </div>
 </div>
+
+<div class="modal fade" id="userManualModal" tabindex="-1" aria-labelledby="userManualModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg">
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title" id="userManualModalLabel">Dashboard User Manual</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        
+        <h6>1. Overview</h6>
+        <p>This tool estimates the expected electrical power draw (in Kilowatts) for High-Performance Computing clusters based on historical TOP500 data.</p>
+        <hr>
+
+        <h6>2. Selecting the AI Engine</h6>
+        <ul>
+            <li><strong>rf_power:</strong> Fast Baseline estimator based on hardware scale.</li>
+            <li><strong>xgb_power:</strong> High-Precision estimator factoring in all 10 infrastructure variables.</li>
+            <li><strong>fnn_power:</strong> Deep Learning model simulating human-like pattern recognition.</li>
+        </ul>
+        <hr>
+
+        <h6>3. Hardware Performance Metrics</h6>
+        <ul>
+            <li><strong>Total Cores:</strong> Total number of physical processing units across the system.</li>
+            <li><strong>Rpeak (TFlops):</strong> <em>Theoretical Peak Performance</em> without bottlenecks.</li>
+            <li><strong>Rmax (TFlops):</strong> <em>Actual Maximum Performance</em> achieved during real-world stress tests.</li>
+        </ul>
+        <hr>
+
+        <h6>4. Infrastructure Variables</h6>
+        <ul>
+            <li><strong>Architecture:</strong> Cluster (standard networked servers) vs. MPP (custom supercomputers).</li>
+            <li><strong>Region:</strong> Used by the AI to adjust for local data center efficiency standards (PUE) and hardware trends.</li>
+        </ul>
+        <hr>
+
+        <h6>5. Interpreting the Results</h6>
+        <p>The final number represents sustained electrical draw in Kilowatts (kW). For scale, <strong>1500 kW is 1.5 Megawatts</strong>, roughly equivalent to the baseline provision for 1,000 residential homes.</p>
+
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
