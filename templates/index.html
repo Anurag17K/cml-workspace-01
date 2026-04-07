@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>HPC Power Prediction</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow">
+                <div class="card-header bg-dark text-white">
+                    <h4 class="mb-0">HPC Prediction Engine</h4>
+                </div>
+                <div class="card-body">
+                    
+                    {% if prediction %}
+                    <div class="alert alert-success text-center">
+                        <h5>Model Used: {{ selected_model }}</h5>
+                        <h2 class="display-4">{{ prediction }} kW</h2>
+                    </div>
+                    {% endif %}
+                    
+                    {% if error %}
+                    <div class="alert alert-danger">{{ error }}</div>
+                    {% endif %}
+
+                    <form method="POST">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Select Model</label>
+                                <select name="model_type" class="form-select">
+                                    {% for model in active_models %}
+                                        <option value="{{ model }}">{{ model }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Total Cores</label>
+                                <input type="number" name="total_cores" class="form-control" value="450000" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Rmax (TFlops)</label>
+                                <input type="number" step="any" name="rmax_tflops" class="form-control" value="1250.5">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Rpeak (TFlops)</label>
+                                <input type="number" step="any" name="rpeak_tflops" class="form-control" value="1800.0">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Region</label>
+                                <select name="region" class="form-select">
+                                    <option value="Western Europe">Western Europe</option>
+                                    <option value="North America">North America</option>
+                                    <option value="Eastern Asia">Eastern Asia</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Architecture</label>
+                                <select name="architecture" class="form-select">
+                                    <option value="Cluster">Cluster</option>
+                                    <option value="MPP">MPP</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="mt-4 text-center">
+                            <button type="submit" class="btn btn-primary btn-lg px-5">Predict Power Consumption</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,4 +1,4 @@
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, render_template
 import joblib
 import pandas as pd
 import numpy as np
@@ -10,7 +10,6 @@ from azure.ai.ml import MLClient
 app = Flask(__name__)
 
 # --- AZURE ML WORKSPACE CONFIGURATION ---
-# IMPORTANT: Update these three variables with your actual Azure portal details
 SUBSCRIPTION_ID = "f825dbd4-1283-4877-a585-07af1ca117bf"
 RESOURCE_GROUP = "cml-rg-sweden-01"
 WORKSPACE_NAME = "cmlworkspace01"
@@ -25,11 +24,9 @@ def load_models_from_workspace():
     global ENCODERS
     
     try:
-        # DefaultAzureCredential automatically uses the Web App's System-Assigned Managed Identity
         credential = DefaultAzureCredential()
         ml_client = MLClient(credential, SUBSCRIPTION_ID, RESOURCE_GROUP, WORKSPACE_NAME)
         
-        # The exact names you used when registering the models in Azure ML Studio
         model_names = [
             "rf_power_model", 
             "fnn_rmax_tflops", 
@@ -38,7 +35,6 @@ def load_models_from_workspace():
             "xgb_label_encoders"
         ]
         
-        # Create a local temporary directory for the downloaded files
         os.makedirs("./downloaded_models", exist_ok=True)
 
         for name in model_names:
@@ -46,7 +42,6 @@ def load_models_from_workspace():
             latest_model = ml_client.models.get(name=name, label="latest")
             ml_client.models.download(name=name, version=latest_model.version, download_path="./downloaded_models")
         
-        # Load the downloaded files into memory
         MODELS["rf_power"] = joblib.load('./downloaded_models/rf_power_model/rf_power_model.pkl')
         MODELS["fnn_tflops"] = joblib.load('./downloaded_models/fnn_rmax_tflops/fnn_rmax_tflops.pkl')
         MODELS["fnn_power"] = joblib.load('./downloaded_models/fnn_power_kw/fnn_power_kw.pkl')
@@ -62,12 +57,77 @@ def load_models_from_workspace():
 # Trigger the download immediately when the server/container starts
 load_models_from_workspace()
 
-@app.route('/')
-def home():
-    """Returns a status message to verify the API is online."""
-    active = list(MODELS.keys())
-    return f"HPC Prediction Suite is Live (MLOps Edition). Active Models: {active}"
+# ==========================================
+# FRONTEND UI ROUTE (DASHBOARD)
+# ==========================================
+@app.route('/', methods=['GET', 'POST'])
+def dashboard():
+    """Renders the UI and processes form submissions internally."""
+    context = {'active_models': list(MODELS.keys())}
+    
+    if request.method == 'POST':
+        # 1. Get the chosen model from the dropdown
+        model_id = request.form.get('model_type')
+        
+        try:
+            # 2. Build the DataFrame exactly like the API does, but from form inputs
+            input_dict = {
+                "rmax_tflops": [float(request.form.get('rmax_tflops', 1250.5))],
+                "rpeak_tflops": [float(request.form.get('rpeak_tflops', 1800.0))],
+                "total_cores": [int(request.form.get('total_cores', 450000))],
+                "nodes": [int(request.form.get('nodes', 850))],
+                "efficiency": [float(request.form.get('efficiency', 68.4))],
+                "memory_tb": [float(request.form.get('memory_tb', 128.0))],
+                "cores_per_node": [int(request.form.get('cores_per_node', 64))],
+                "clock_speed": [float(request.form.get('clock_speed', 2.5))],
+                "architecture": [request.form.get('architecture', 'Cluster')],
+                "interconnect_family": [request.form.get('interconnect_family', 'Ethernet')],
+                "segment": [request.form.get('segment', 'Research')],
+                "region": [request.form.get('region', 'Western Europe')]
+            }
+            
+            df = pd.DataFrame(input_dict)
+            
+            # 3. Internal Feature Routing Layer
+            if model_id == "rf_power":
+                features = ['rmax_tflops', 'total_cores']
+                input_data = df[features].values
+            elif "fnn" in model_id:
+                features = [
+                    'total_cores', 'nodes', 'rmax_tflops', 'rpeak_tflops', 
+                    'memory_tb', 'efficiency', 'cores_per_node', 'clock_speed'
+                ]
+                input_data = df[features].values
+            elif model_id == "xgb_power":
+                features = [
+                    'rmax_tflops', 'rpeak_tflops', 'total_cores', 'nodes', 
+                    'efficiency', 'memory_tb', 'architecture', 
+                    'interconnect_family', 'segment', 'region'
+                ]
+                df_xgb = df[features].copy()
+                for col, encoder in ENCODERS.items():
+                    if col in df_xgb.columns:
+                        df_xgb[col] = encoder.transform(df_xgb[col].astype(str))
+                input_data = df_xgb.values
+            else:
+                input_data = df.values
 
+            # 4. Execute Internal Inference
+            prediction = MODELS[model_id].predict(input_data)
+            
+            # 5. Pass the result back to the HTML template
+            context['prediction'] = round(float(prediction[0]), 2)
+            context['selected_model'] = model_id
+            
+        except Exception as e:
+            context['error'] = f"Prediction Error: {str(e)}"
+
+    # Render the HTML file
+    return render_template('index.html', **context)
+
+# ==========================================
+# BACKEND API ROUTE (HEADLESS)
+# ==========================================
 @app.route('/predict/<model_id>', methods=['POST'])
 def predict(model_id):
     """Handles POST requests and routes data to the requested machine learning model."""
@@ -75,7 +135,6 @@ def predict(model_id):
         return jsonify({"error": f"Model '{model_id}' not found."}), 404
 
     try:
-        # Parse the incoming JSON payload
         json_data = request.json.get('data')
         if not json_data:
             return jsonify({"error": "No input data provided"}), 400
@@ -84,13 +143,10 @@ def predict(model_id):
 
         # --- FEATURE ROUTING LAYER ---
         if model_id == "rf_power":
-            # Random Forest expects exactly 2 features
             features = ['rmax_tflops', 'total_cores']
             input_data = df[features].values
             
         elif "fnn" in model_id:
-            # Neural Networks expect exactly 8 features
-            # (Using the common HPC dataset order for now)
             features = [
                 'total_cores', 'nodes', 'rmax_tflops', 'rpeak_tflops', 
                 'memory_tb', 'efficiency', 'cores_per_node', 'clock_speed'
@@ -98,29 +154,22 @@ def predict(model_id):
             input_data = df[features].values
             
         elif model_id == "xgb_power":
-            # XGBoost expects exactly 10 features
             features = [
                 'rmax_tflops', 'rpeak_tflops', 'total_cores', 'nodes', 
                 'efficiency', 'memory_tb', 'architecture', 
                 'interconnect_family', 'segment', 'region'
             ]
             df_xgb = df[features].copy()
-            
-            # Apply categorical encoding for XGBoost
             for col, encoder in ENCODERS.items():
                 if col in df_xgb.columns:
                     df_xgb[col] = encoder.transform(df_xgb[col].astype(str))
-            
             input_data = df_xgb.values
-        
         else:
-            # Fallback for generic models
             input_data = df.values
 
         # --- INFERENCE ---
         prediction = MODELS[model_id].predict(input_data)
         
-        # Flatten the numpy array to a standard list for JSON serialization
         if isinstance(prediction, np.ndarray):
             result = prediction.tolist()
         else:
