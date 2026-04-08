@@ -1,0 +1,10 @@
+name: hpc-power-env
+channels:
+  - conda-forge
+dependencies:
+  - python=3.8
+  - pip
+  - pandas
+  - scikit-learn
+  - pip:
+    - xgboost
