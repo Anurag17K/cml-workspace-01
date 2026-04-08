@@ -1,3 +1,4 @@
+# app.py
 from flask import Flask, request, jsonify, render_template
 import joblib
 import pandas as pd
@@ -8,7 +9,7 @@ from azure.ai.ml import MLClient
 
 app = Flask(__name__)
 
-# --- AZURE ML WORKSPACE CONFIGURATION ---
+# --- AZURE ML CONFIGURATION ---
 SUBSCRIPTION_ID = "f825dbd4-1283-4877-a585-07af1ca117bf"
 RESOURCE_GROUP = "cml-rg-sweden-01"
 WORKSPACE_NAME = "cmlworkspace01"
@@ -20,36 +21,33 @@ SCALER = None
 
 def load_models_from_workspace():
     global SCALER, POWER_ENCODERS, RMAX_ENCODERS
-    
+    print("🛰️  Syncing with Azure ML Model Registry...")
     try:
         credential = DefaultAzureCredential()
         ml_client = MLClient(credential, SUBSCRIPTION_ID, RESOURCE_GROUP, WORKSPACE_NAME)
         
-        # 1. IDENTIFY: Match these to your Azure ML 'Models' tab names
+        # Registration names must match your Azure Portal exactly
         registry_names = [
             "xgb_power_model", "xgb_label_encoders", "lr_power_model",       
             "xgb_rmax_model", "xgb_rmax_encoders", "fnn_power_model", "standard_scaler"       
         ]
         
-        # 2. DOWNLOAD: Pull latest versions from the cloud
+        os.makedirs("./downloaded_models", exist_ok=True)
         for name in registry_names:
             latest = ml_client.models.get(name=name, label="latest")
             ml_client.models.download(name=name, version=latest.version, download_path="./downloaded_models")
         
-        # 3. LOAD: Map the specific file paths to global variables
-        # Note: Azure creates a subfolder for each model name
+        # Load the artifacts
         MODELS["xgb_power"] = joblib.load('./downloaded_models/xgb_power_model/xgb_power_model.pkl')
         MODELS["lr_power"] = joblib.load('./downloaded_models/lr_power_model/lr_power_model.pkl')
         MODELS["fnn_power"] = joblib.load('./downloaded_models/fnn_power_model/fnn_power_kw.pkl')
         MODELS["xgb_rmax"] = joblib.load('./downloaded_models/xgb_rmax_model/xgb_rmax_model.pkl')
         
-        # Load the Preprocessors (The Translators)
         POWER_ENCODERS = joblib.load('./downloaded_models/xgb_label_encoders/xgb_label_encoders.pkl')
         RMAX_ENCODERS = joblib.load('./downloaded_models/xgb_rmax_encoders/xgb_rmax_encoders.pkl')
         SCALER = joblib.load('./downloaded_models/standard_scaler/standard_scaler.pkl')
         
-        print("✅ MLOps Sync Complete: Dashboard is using Cloud-Registered Models.")
-
+        print(f"✅ Successfully loaded {len(MODELS)} models.")
     except Exception as e:
         print(f"❌ Sync Error: {e}")
 
@@ -61,47 +59,44 @@ def dashboard():
     
     if request.method == 'POST':
         model_id = request.form.get('model_type')
+        # Store selected model to keep dropdown 'sticky'
+        context['selected_model'] = model_id 
+        
         try:
-            # 1. Capture user inputs from the HTML form
             input_dict = {
-                "rmax_tflops": [float(request.form.get('rmax_tflops', 1250.5))],
-                "rpeak_tflops": [float(request.form.get('rpeak_tflops', 1800.0))],
-                "total_cores": [int(request.form.get('total_cores', 450000))],
+                "rmax_tflops": [float(request.form.get('rmax_tflops', 0))],
+                "rpeak_tflops": [float(request.form.get('rpeak_tflops', 0))],
+                "total_cores": [int(request.form.get('total_cores', 0))],
                 "architecture": [request.form.get('architecture', 'Cluster')],
                 "interconnect_family": [request.form.get('interconnect_family', 'Infiniband')],
                 "region": [request.form.get('region', 'Western Europe')],
                 "segment": [request.form.get('segment', 'Research')]
             }
-            
             df = pd.DataFrame(input_dict)
 
-            # 2. Intelligent Routing & Preprocessing Layer
             if "power" in model_id:
-                # Power models expect features with '_top' suffixes from our merge
-                features = ['rmax_tflops', 'rpeak_tflops', 'total_cores', 'architecture', 'interconnect_family', 'region']
+                # FIX: Power models expect 4 features with specific names
+                features = ['total_cores', 'architecture', 'interconnect_family', 'region']
                 df_proc = df[features].copy()
-                df_proc.columns = ['rmax_tflops', 'rpeak_tflops', 'total_cores_top', 'architecture_top', 'interconnect_family_top', 'region_top']
+                # Rename to match the cloud training columns exactly
+                df_proc.columns = ['total_cores_top', 'architecture_top', 'interconnect_family_top', 'region_top']
                 
-                # Encode strings to numbers
                 for col, enc in POWER_ENCODERS.items():
                     df_proc[col] = enc.transform(df_proc[col].astype(str))
                 
-                # If it's the Neural Network, we MUST apply the scaler
+                # Apply scaler for FNN, otherwise use raw encoded values
                 final_input = SCALER.transform(df_proc.values) if model_id == "fnn_power" else df_proc.values
 
             elif "rmax" in model_id:
+                # Rmax model expects 6 features
                 features = ['rpeak_tflops', 'total_cores', 'architecture', 'interconnect_family', 'region', 'segment']
                 df_proc = df[features].copy()
-                
-                # Use the specific Rmax encoders
                 for col, enc in RMAX_ENCODERS.items():
                     df_proc[col] = enc.transform(df_proc[col].astype(str))
                 final_input = df_proc.values
 
-            # 3. Inference
             prediction = MODELS[model_id].predict(final_input)
             context['prediction'] = round(float(prediction[0]), 2)
-            context['selected_model'] = model_id
             
         except Exception as e:
             context['error'] = f"Inference Error: {str(e)}"
