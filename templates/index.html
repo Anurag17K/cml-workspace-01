@@ -17,7 +17,7 @@
         <div class="col-md-10">
             <div class="card shadow-lg border-0">
                 <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center py-3">
-                    <h4 class="mb-0">HPC Prediction Engine v2.0 <span class="badge bg-primary ms-2">Cloud-Sync</span></h4>
+                    <h4 class="mb-0">HPC Prediction Engine v2.1 <span class="badge bg-primary ms-2">Cloud-Sync</span></h4>
                     <button type="button" class="btn btn-outline-light btn-sm" data-bs-toggle="modal" data-bs-target="#userManualModal">
                         ℹ️Info
                     </button>
@@ -47,9 +47,9 @@
                             <div class="col-md-12">
                                 <label class="form-label fw-bold">Select Inference Engine</label>
                                 <select name="model_type" class="form-select form-select-lg border-primary">
-                                    {% for model in active_models %}
-                                        <option value="{{ model }}" {% if request.form.get('model_type') == model %}selected{% endif %}>
-                                            {{ model.replace('_', ' ').upper() }}
+                                    {% for model_key in active_models %}
+                                        <option value="{{ model_key }}">
+                                            {{ model_key.replace('_', ' ').upper() }}
                                         </option>
                                     {% endfor %}
                                 </select>

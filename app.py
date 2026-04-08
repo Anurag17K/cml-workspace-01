@@ -19,47 +19,39 @@ RMAX_ENCODERS = {}
 SCALER = None
 
 def load_models_from_workspace():
-    """Syncs the local dashboard with the latest Azure ML registered models."""
     global SCALER, POWER_ENCODERS, RMAX_ENCODERS
-    print("🛰️  Syncing with Azure ML Model Registry...")
     
     try:
         credential = DefaultAzureCredential()
         ml_client = MLClient(credential, SUBSCRIPTION_ID, RESOURCE_GROUP, WORKSPACE_NAME)
         
-        # Match these EXACTLY to the names you used when clicking 'Register' in Azure
+        # 1. IDENTIFY: Match these to your Azure ML 'Models' tab names
         registry_names = [
-            "xgb_power_model", 
-            "xgb_label_encoders",
-            "lr_power_model",       
-            "xgb_rmax_model",       
-            "xgb_rmax_encoders",
-            "fnn_power_model",      
-            "standard_scaler"       
+            "xgb_power_model", "xgb_label_encoders", "lr_power_model",       
+            "xgb_rmax_model", "xgb_rmax_encoders", "fnn_power_model", "standard_scaler"       
         ]
         
-        os.makedirs("./downloaded_models", exist_ok=True)
-
+        # 2. DOWNLOAD: Pull latest versions from the cloud
         for name in registry_names:
-            print(f"Checking for {name}...")
             latest = ml_client.models.get(name=name, label="latest")
             ml_client.models.download(name=name, version=latest.version, download_path="./downloaded_models")
         
-        # Load models into memory
+        # 3. LOAD: Map the specific file paths to global variables
+        # Note: Azure creates a subfolder for each model name
         MODELS["xgb_power"] = joblib.load('./downloaded_models/xgb_power_model/xgb_power_model.pkl')
         MODELS["lr_power"] = joblib.load('./downloaded_models/lr_power_model/lr_power_model.pkl')
         MODELS["fnn_power"] = joblib.load('./downloaded_models/fnn_power_model/fnn_power_kw.pkl')
         MODELS["xgb_rmax"] = joblib.load('./downloaded_models/xgb_rmax_model/xgb_rmax_model.pkl')
         
-        # Load Preprocessors
+        # Load the Preprocessors (The Translators)
         POWER_ENCODERS = joblib.load('./downloaded_models/xgb_label_encoders/xgb_label_encoders.pkl')
         RMAX_ENCODERS = joblib.load('./downloaded_models/xgb_rmax_encoders/xgb_rmax_encoders.pkl')
         SCALER = joblib.load('./downloaded_models/standard_scaler/standard_scaler.pkl')
         
-        print("✅ Dashboard is live with the latest Cloud-trained models!")
+        print("✅ MLOps Sync Complete: Dashboard is using Cloud-Registered Models.")
 
     except Exception as e:
-        print(f"❌ MLOps Sync Failed: {e}")
+        print(f"❌ Sync Error: {e}")
 
 load_models_from_workspace()
 
