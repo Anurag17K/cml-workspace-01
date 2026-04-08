@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HPC Intelligence Dashboard</title>
+    <title>Exascale Intelligence Dashboard</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <style>
         .result-card { background: #f8f9fa; border-left: 5px solid #0d6efd; }
@@ -14,27 +14,23 @@
 
 <div class="container mt-5 pb-5">
     <div class="row justify-content-center">
-        <div class="col-md-10">
+        <div class="col-md-8">
             <div class="card shadow-lg border-0">
                 <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center py-3">
-                    <h4 class="mb-0">HPC Prediction Engine v2.2 <span class="badge bg-primary ms-2">Cloud-Sync</span></h4>
-                    <button type="button" class="btn btn-outline-light btn-sm" data-bs-toggle="modal" data-bs-target="#userManualModal">
-                        ℹ️Info
-                    </button>
+                    <h4 class="mb-0">Exascale AI Predictor <span class="badge bg-success ms-2">Decoupled Architecture</span></h4>
                 </div>
                 
                 <div class="card-body p-4">
-                    
                     {% if prediction %}
-                    <div class="alert result-card text-center mb-4">
-                        <p class="text-uppercase fw-bold text-muted mb-1">Inference Result ({{ selected_model }})</p>
+                    <div class="alert result-card text-center mb-4 shadow-sm">
+                        <p class="text-uppercase fw-bold text-muted mb-1">Inference Result</p>
                         <h2 class="display-3 fw-bold text-dark">
-                            {{ prediction }} 
+                            {{ "{:,.2f}".format(prediction) }} 
                             <span class="unit-label">
-                                {% if 'rmax' in selected_model %}TFlops{% else %}kW{% endif %}
+                                {% if 'performance' in selected_model %}TFlops (Rmax){% else %}kW (Power){% endif %}
                             </span>
                         </h2>
-                        <small class="text-muted">Calculated using latest Azure ML Registry weights</small>
+                        <small class="text-muted">Calculated using historical High-Performance Computing data.</small>
                     </div>
                     {% endif %}
                     
@@ -45,110 +41,45 @@
                     <form method="POST">
                         <div class="row g-4">
                             <div class="col-md-12">
-                                <label class="form-label fw-bold">Select Inference Engine</label>
+                                <label class="form-label fw-bold">Select Target Engine</label>
                                 <select name="model_type" class="form-select form-select-lg border-primary">
                                     {% for model in active_models %}
-                                        <option value="{{ model }}" {% if selected_model == model %}selected{% endif %}>
-                                            {{ model.replace('_', ' ').upper() }}
+                                        <option value="{{ model.id }}" {% if selected_model == model.id %}selected{% endif %}>
+                                            {{ model.name }}
                                         </option>
                                     {% endfor %}
                                 </select>
-                                <div class="form-text">Choose the Baseline (LR), Champion (XGB), or Deep Learning (FNN) model.</div>
                             </div>
 
                             <hr>
 
-                            <div class="col-md-4">
-                                <label class="form-label">Total Core Count</label>
-                                <input type="number" name="total_cores" class="form-control" value="{{ request.form.get('total_cores', '450000') }}" required>
-                            </div>
-                            <div class="col-md-4">
-                                <label class="form-label">Rpeak (Theoretical TFlops)</label>
-                                <input type="number" step="any" name="rpeak_tflops" class="form-control" value="{{ request.form.get('rpeak_tflops', '1800.0') }}">
-                            </div>
-                            <div class="col-md-4">
-                                <label class="form-label">Rmax (Benchmark TFlops)</label>
-                                <input type="number" step="any" name="rmax_tflops" class="form-control" value="{{ request.form.get('rmax_tflops', '1250.5') }}">
-                                <div class="form-text">Optional for Performance Predictor.</div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Total Core Count</label>
+                                <div class="input-group">
+                                    <input type="number" name="total_cores" class="form-control form-control-lg" value="{{ request.form.get('total_cores', '500000') }}" required>
+                                    <span class="input-group-text">Cores</span>
+                                </div>
+                                <small class="text-muted">e.g., 8730112 (Frontier) or 500000</small>
                             </div>
 
-                            <div class="col-md-3">
-                                <label class="form-label">Region</label>
-                                <select name="region" class="form-select">
-                                    <option value="Western Europe" {% if request.form.get('region', 'Western Europe') == 'Western Europe' %}selected{% endif %}>Western Europe</option>
-                                    <option value="North America" {% if request.form.get('region') == 'North America' %}selected{% endif %}>North America</option>
-                                    <option value="Eastern Asia" {% if request.form.get('region') == 'Eastern Asia' %}selected{% endif %}>Eastern Asia</option>
-                                </select>
-                            </div>
-
-                            <div class="col-md-3">
-                                <label class="form-label">Architecture</label>
-                                <select name="architecture" class="form-select">
-                                    <option value="Cluster" {% if request.form.get('architecture', 'Cluster') == 'Cluster' %}selected{% endif %}>Cluster</option>
-                                    <option value="MPP" {% if request.form.get('architecture') == 'MPP' %}selected{% endif %}>MPP</option>
-                                </select>
-                            </div>
-
-                            <div class="col-md-3">
-                                <label class="form-label">Interconnect</label>
-                                <select name="interconnect_family" class="form-select">
-                                    <option value="Infiniband" {% if request.form.get('interconnect_family', 'Infiniband') == 'Infiniband' %}selected{% endif %}>Infiniband</option>
-                                    <option value="Ethernet" {% if request.form.get('interconnect_family') == 'Ethernet' %}selected{% endif %}>Ethernet</option>
-                                    <option value="Proprietary Network" {% if request.form.get('interconnect_family') == 'Proprietary Network' %}selected{% endif %}>Proprietary</option>
-                                </select>
-                            </div>
-
-                            <div class="col-md-3">
-                                <label class="form-label">Segment</label>
-                                <select name="segment" class="form-select">
-                                    <option value="Research" {% if request.form.get('segment', 'Research') == 'Research' %}selected{% endif %}>Research</option>
-                                    <option value="Industry" {% if request.form.get('segment') == 'Industry' %}selected{% endif %}>Industry</option>
-                                    <option value="Academic" {% if request.form.get('segment') == 'Academic' %}selected{% endif %}>Academic</option>
-                                </select>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Theoretical Peak (Rpeak)</label>
+                                <div class="input-group">
+                                    <input type="number" step="any" name="rpeak_tflops" class="form-control form-control-lg" value="{{ request.form.get('rpeak_tflops', '25000.0') }}" required>
+                                    <span class="input-group-text">TFlops</span>
+                                </div>
+                                <small class="text-muted">Maximum physical limit of the hardware</small>
                             </div>
                         </div>
 
                         <div class="mt-5 text-center">
-                            <button type="submit" class="btn btn-dark btn-lg px-5 shadow">Run Inference Engine</button>
+                            <button type="submit" class="btn btn-primary btn-lg px-5 shadow">Initialize AI Inference</button>
                         </div>
                     </form>
                 </div>
             </div>
         </div>
     </div>
-</div>
-
-<div class="modal fade" id="userManualModal" tabindex="-1">
-  <div class="modal-dialog modal-dialog-scrollable modal-lg">
-    <div class="modal-content">
-      <div class="modal-header bg-dark text-white">
-        <h5 class="modal-title">MSc Cloud Computing: Research Methodology</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-      </div>
-      <div class="modal-body">
-        
-        <h6>RQ1: Power Consumption Prediction (kW)</h6>
-        <p>This study evaluates the non-linear relationship between HPC hardware and energy requirements. We compare three algorithmic approaches:</p>
-        <ul>
-            <li><strong>LR (Baseline):</strong> Linear Regression ($R^2$: 0.41). Proves the complexity of the task.</li>
-            <li><strong>XGB (Champion):</strong> Extreme Gradient Boosting ($R^2$: 0.60). Our production-grade model.</li>
-            <li><strong>FNN (Deep Learning):</strong> Feed-Forward Neural Network. Demonstrates high training latency vs inference speed.</li>
-        </ul>
-        <hr>
-
-        <h6>RQ2: Performance Benchmarking (Rmax)</h6>
-        <p>Using the <strong>XGB_RMAX</strong> engine, we predict the actual Linpack benchmark performance based on theoretical peak (Rpeak). This model achieved a high accuracy of 0.98.</p>
-        <hr>
-
-        <h6>Infrastructure as Code (IaC)</h6>
-        <p>This dashboard is built using a decoupled MLOps architecture. Models are trained on an Azure ML Compute Cluster in Sweden Central and dynamically pulled into this Flask environment upon startup.</p>
-
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-      </div>
-    </div>
-  </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>

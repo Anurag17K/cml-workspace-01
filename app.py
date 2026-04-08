@@ -15,22 +15,15 @@ RESOURCE_GROUP = "cml-rg-sweden-01"
 WORKSPACE_NAME = "cmlworkspace01"
 
 MODELS = {}
-POWER_ENCODERS = {}
-RMAX_ENCODERS = {}
-SCALER = None
 
 def load_models_from_workspace():
-    global SCALER, POWER_ENCODERS, RMAX_ENCODERS
     print("🛰️  Syncing with Azure ML Model Registry...")
     try:
         credential = DefaultAzureCredential()
         ml_client = MLClient(credential, SUBSCRIPTION_ID, RESOURCE_GROUP, WORKSPACE_NAME)
         
-        # Registration names must match your Azure Portal exactly
-        registry_names = [
-            "xgb_power_model", "xgb_label_encoders", "lr_power_model",       
-            "xgb_rmax_model", "xgb_rmax_encoders", "fnn_power_model", "standard_scaler"       
-        ]
+        # Pulling ONLY our two new high-integrity models
+        registry_names = ["xgb-power-predictor", "xgb-performance-predictor"]
         
         os.makedirs("./downloaded_models", exist_ok=True)
         for name in registry_names:
@@ -38,64 +31,52 @@ def load_models_from_workspace():
             ml_client.models.download(name=name, version=latest.version, download_path="./downloaded_models")
         
         # Load the artifacts
-        MODELS["xgb_power"] = joblib.load('./downloaded_models/xgb_power_model/xgb_power_model.pkl')
-        MODELS["lr_power"] = joblib.load('./downloaded_models/lr_power_model/lr_power_model.pkl')
-        MODELS["fnn_power"] = joblib.load('./downloaded_models/fnn_power_model/fnn_power_kw.pkl')
-        MODELS["xgb_rmax"] = joblib.load('./downloaded_models/xgb_rmax_model/xgb_rmax_model.pkl')
+        MODELS["xgb-power-predictor"] = joblib.load('./downloaded_models/xgb-power-predictor/xgb_power_green500.pkl')
+        MODELS["xgb-performance-predictor"] = joblib.load('./downloaded_models/xgb-performance-predictor/xgb_performance_top500.pkl')
         
-        POWER_ENCODERS = joblib.load('./downloaded_models/xgb_label_encoders/xgb_label_encoders.pkl')
-        RMAX_ENCODERS = joblib.load('./downloaded_models/xgb_rmax_encoders/xgb_rmax_encoders.pkl')
-        SCALER = joblib.load('./downloaded_models/standard_scaler/standard_scaler.pkl')
-        
-        print(f"✅ Successfully loaded {len(MODELS)} models.")
+        print(f"✅ Successfully loaded {len(MODELS)} cloud models.")
     except Exception as e:
-        print(f"❌ Sync Error: {e}")
+        print(f"❌ Cloud Sync Error: {e}")
+        print("⚠️ Attempting to load models locally...")
+        # Fallback if Azure login times out (make sure the .pkl files are in the same folder as app.py)
+        try:
+            MODELS["xgb-power-predictor"] = joblib.load('xgb_power_green500.pkl')
+            MODELS["xgb-performance-predictor"] = joblib.load('xgb_performance_top500.pkl')
+            print("✅ Successfully loaded local models.")
+        except Exception as local_e:
+            print(f"❌ Local Load Error: {local_e}")
 
 load_models_from_workspace()
 
 @app.route('/', methods=['GET', 'POST'])
 def dashboard():
-    context = {'active_models': list(MODELS.keys())}
+    context = {
+        'active_models': [
+            {"id": "xgb-power-predictor", "name": "Power Predictor (kW) - Green500"},
+            {"id": "xgb-performance-predictor", "name": "Performance Predictor (Rmax) - Top500"}
+        ]
+    }
     
     if request.method == 'POST':
         model_id = request.form.get('model_type')
-        # Store selected model to keep dropdown 'sticky'
         context['selected_model'] = model_id 
         
         try:
-            input_dict = {
-                "rmax_tflops": [float(request.form.get('rmax_tflops', 0))],
-                "rpeak_tflops": [float(request.form.get('rpeak_tflops', 0))],
-                "total_cores": [int(request.form.get('total_cores', 0))],
-                "architecture": [request.form.get('architecture', 'Cluster')],
-                "interconnect_family": [request.form.get('interconnect_family', 'Infiniband')],
-                "region": [request.form.get('region', 'Western Europe')],
-                "segment": [request.form.get('segment', 'Research')]
-            }
-            df = pd.DataFrame(input_dict)
+            # The pure mathematical approach: ONLY 2 features needed!
+            total_cores = float(request.form.get('total_cores', 0))
+            rpeak_tflops = float(request.form.get('rpeak_tflops', 0))
 
-            if "power" in model_id:
-                # FIX: Power models expect 4 features with specific names
-                features = ['total_cores', 'architecture', 'interconnect_family', 'region']
-                df_proc = df[features].copy()
-                # Rename to match the cloud training columns exactly
-                df_proc.columns = ['total_cores_top', 'architecture_top', 'interconnect_family_top', 'region_top']
-                
-                for col, enc in POWER_ENCODERS.items():
-                    df_proc[col] = enc.transform(df_proc[col].astype(str))
-                
-                # Apply scaler for FNN, otherwise use raw encoded values
-                final_input = SCALER.transform(df_proc.values) if model_id == "fnn_power" else df_proc.values
+            # Create the DataFrame exactly as the model expects
+            df_input = pd.DataFrame({
+                'total_cores': [total_cores],
+                'rpeak_tflops': [rpeak_tflops]
+            })
 
-            elif "rmax" in model_id:
-                # Rmax model expects 6 features
-                features = ['rpeak_tflops', 'total_cores', 'architecture', 'interconnect_family', 'region', 'segment']
-                df_proc = df[features].copy()
-                for col, enc in RMAX_ENCODERS.items():
-                    df_proc[col] = enc.transform(df_proc[col].astype(str))
-                final_input = df_proc.values
+            if model_id not in MODELS:
+                raise ValueError("Model failed to load during startup.")
 
-            prediction = MODELS[model_id].predict(final_input)
+            # Run Inference
+            prediction = MODELS[model_id].predict(df_input)
             context['prediction'] = round(float(prediction[0]), 2)
             
         except Exception as e:
