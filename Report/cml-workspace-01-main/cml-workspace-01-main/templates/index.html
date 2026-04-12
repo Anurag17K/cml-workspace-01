@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exascale Intelligence Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .result-card { background: #f8f9fa; border-left: 5px solid #0d6efd; }
+        .unit-label { font-size: 1.5rem; color: #6c757d; }
+    </style>
+</head>
+<body class="bg-light">
+
+<div class="container mt-5 pb-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow-lg border-0">
+                <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center py-3">
+                    <h4 class="mb-0">Performance / Power Predictor v1</h4>
+                </div>
+                
+                <div class="card-body p-4">
+                    {% if prediction %}
+                    <div class="alert result-card text-center mb-4 shadow-sm">
+                        <p class="text-uppercase fw-bold text-muted mb-1">Inference Result</p>
+                        <h2 class="display-3 fw-bold text-dark">
+                            {{ "{:,.2f}".format(prediction) }} 
+                            <span class="unit-label">
+                                {% if 'performance' in selected_model %}TFlops (Rmax){% else %}kW (Power){% endif %}
+                            </span>
+                        </h2>
+                        <small class="text-muted">Calculated using historical High-Performance Computing data.</small>
+                    </div>
+                    {% endif %}
+                    
+                    {% if error %}
+                    <div class="alert alert-danger">{{ error }}</div>
+                    {% endif %}
+
+                    <form method="POST">
+                        <div class="row g-4">
+                            <div class="col-md-12">
+                                <label class="form-label fw-bold">Select Target Engine</label>
+                                <select name="model_type" class="form-select form-select-lg border-primary">
+                                    {% for model in active_models %}
+                                        <option value="{{ model.id }}" {% if selected_model == model.id %}selected{% endif %}>
+                                            {{ model.name }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <hr>
+
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Total Core Count</label>
+                                <div class="input-group">
+                                    <input type="number" name="total_cores" class="form-control form-control-lg" value="{{ request.form.get('total_cores', '500000') }}" required>
+                                    <span class="input-group-text">Cores</span>
+                                </div>
+                                <small class="text-muted">e.g., 8730112 (Frontier) or 500000</small>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Theoretical Peak (Rpeak)</label>
+                                <div class="input-group">
+                                    <input type="number" step="any" name="rpeak_tflops" class="form-control form-control-lg" value="{{ request.form.get('rpeak_tflops', '25000.0') }}" required>
+                                    <span class="input-group-text">TFlops</span>
+                                </div>
+                                <small class="text-muted">Maximum physical limit of the hardware</small>
+                            </div>
+                        </div>
+
+                        <div class="mt-5 text-center">
+                            <button type="submit" class="btn btn-primary btn-lg px-5 shadow">Initialize Prediction</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -62,8 +62,8 @@ def main():
     rmse = np.sqrt(mean_squared_error(y_test, y_pred))
     r2 = r2_score(y_test, y_pred)
     
-    print(f"✅ Final R2: {r2}")
-    print(f"✅ Final RMSE: {rmse} kW")
+    print(f"Final R2: {r2}")
+    print(f"Final RMSE: {rmse} kW")
     
     # 7. Save Model
     os.makedirs('outputs', exist_ok=True)

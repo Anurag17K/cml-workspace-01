@@ -55,8 +55,8 @@ def main():
     rmse = np.sqrt(mean_squared_error(y_test, y_pred))
     r2 = r2_score(y_test, y_pred)
     
-    print(f"✅ Final TOP500 R2: {r2}")
-    print(f"✅ Final TOP500 RMSE: {rmse} TFlops")
+    print(f"Final TOP500 R2: {r2}")
+    print(f"Final TOP500 RMSE: {rmse} TFlops")
     
     # Save Model
     os.makedirs('outputs', exist_ok=True)
