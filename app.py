@@ -34,17 +34,17 @@ def load_models_from_workspace():
         MODELS["xgb-power-predictor"] = joblib.load('./downloaded_models/xgb-power-predictor/xgb_power_green500.pkl')
         MODELS["xgb-performance-predictor"] = joblib.load('./downloaded_models/xgb-performance-predictor/xgb_performance_top500.pkl')
         
-        print(f"✅ Successfully loaded {len(MODELS)} cloud models.")
+        print(f"Successfully loaded {len(MODELS)} cloud models.")
     except Exception as e:
-        print(f"❌ Cloud Sync Error: {e}")
-        print("⚠️ Attempting to load models locally...")
+        print(f"Cloud Sync Error: {e}")
+        print("Attempting to load models locally...")
         # Fallback if Azure login times out (make sure the .pkl files are in the same folder as app.py)
         try:
             MODELS["xgb-power-predictor"] = joblib.load('xgb_power_green500.pkl')
             MODELS["xgb-performance-predictor"] = joblib.load('xgb_performance_top500.pkl')
-            print("✅ Successfully loaded local models.")
+            print("Successfully loaded local models.")
         except Exception as local_e:
-            print(f"❌ Local Load Error: {local_e}")
+            print(f"Local Load Error: {local_e}")
 
 load_models_from_workspace()
 
