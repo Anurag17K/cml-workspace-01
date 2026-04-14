@@ -29,11 +29,11 @@ test_payload = {
     }]
 }
 
-# The list of model IDs as defined in your Azure app.py dictionary
+# The list of model IDs as defined in  Azure app.py dictionary
 models_to_test = ['rf_power', 'fnn_power', 'xgb_power', 'fnn_tflops']
 
 def run_comparison():
-    print(f"🚀 Starting HPC Prediction Suite Test")
+    print(f"Starting HPC Prediction Suite Test")
     print(f"Target URL: {BASE_URL}")
     print("-" * 65)
     print(f"{'Model ID':<15} | {'Result':<18} | {'Latency (ms)':<12} | {'Status'}")
@@ -53,15 +53,15 @@ def run_comparison():
                 result = response.json()
                 prediction = result.get('prediction', [0])[0]
                 # Format output: show value if successful
-                print(f"{model_id:<15} | {prediction:<18.4f} | {latency:<12.2f} | ✅ OK")
+                print(f"{model_id:<15} | {prediction:<18.4f} | {latency:<12.2f} | OK")
             else:
                 # Handle 400/500 errors from the server
                 error_msg = response.json().get('error', 'Unknown Error')
-                print(f"{model_id:<15} | {'ERROR':<18} | {latency:<12.2f} | ❌ {response.status_code}")
+                print(f"{model_id:<15} | {'ERROR':<18} | {latency:<12.2f} | {response.status_code}")
                 print(f"   ↳ Server says: {error_msg}")
 
         except Exception as e:
-            print(f"{model_id:<15} | {'CONNECTION FAIL':<18} | {'N/A':<12} | ❌")
+            print(f"{model_id:<15} | {'CONNECTION FAIL':<18} | {'N/A':<12} ")
             print(f"   ↳ Logic error: {e}")
 
     print("-" * 65)

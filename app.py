@@ -17,7 +17,7 @@ WORKSPACE_NAME = "cmlworkspace01"
 MODELS = {}
 
 def load_models_from_workspace():
-    print("🛰️  Syncing with Azure ML Model Registry...")
+    print("Syncing with Azure ML Model Registry...")
     try:
         credential = DefaultAzureCredential()
         ml_client = MLClient(credential, SUBSCRIPTION_ID, RESOURCE_GROUP, WORKSPACE_NAME)

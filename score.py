@@ -10,7 +10,7 @@ def init():
     It loads your saved AI model into memory.
     """
     global model
-    # AZURE_MODEL_DIR is a special folder Azure creates to hold your uploaded files
+    # AZURE_MODEL_DIR is a special folder Azure creates to hold uploaded files
     model_path = os.path.join(os.environ["AZURE_MODEL_DIR"], "rf_power_model.pkl")
     model = joblib.load(model_path)
     logging.info("HPC Power Model successfully loaded into Azure memory.")
@@ -25,10 +25,10 @@ def run(raw_data):
         # 1. Parse the incoming JSON data from the web request
         data = json.loads(raw_data)["data"]
         
-        # 2. Convert it into a Pandas DataFrame exactly like we did locally
+        # 2. Convert it into a Pandas DataFrame
         input_df = pd.DataFrame(data)
         
-        # 3. Ask the AI for the power prediction
+        # 3. Ask for the power prediction
         predictions = model.predict(input_df)
         
         # 4. Send the result back to the user as JSON
